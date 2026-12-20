@@ -1,4 +1,6 @@
-"""Checks the release-please setup is consistent. Run: uv run --with pyyaml python scripts/check-release-setup.py"""
+"""Checks the release-please setup is consistent. Run: uv run --with pyyaml python scripts/check-release-setup.py [--baseline]
+
+--baseline: also require the manifest to equal the last release tag (use on main; a release PR branch is ahead of it)."""
 import json, pathlib, subprocess, sys, yaml
 
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -22,8 +24,18 @@ marker = [l for l in (root / "README.md").read_text().splitlines() if "x-release
 check(len(marker) == 1, "README needs exactly one version marker")
 check(bool(marker) and f'% "{version}"' in marker[0], f"README version must match manifest {version}")
 
+def parse(v):
+    try:
+        return tuple(int(p) for p in v.split("."))
+    except ValueError:
+        return None
+
 last_tag = subprocess.run(["git", "describe", "--tags", "--abbrev=0", "--match", "v*"], cwd=root, capture_output=True, text=True).stdout.strip()
-check(last_tag == f"v{version}", f"manifest {version} must match the last release tag on this branch ({last_tag})")
+last, current = parse(last_tag[1:]), parse(version)
+check(last is not None and current is not None, f"cannot compare manifest {version} with last release tag {last_tag!r}")
+check(last is None or current is None or current >= last, f"manifest {version} is behind the last release tag {last_tag}")
+if "--baseline" in sys.argv[1:]:
+    check(last_tag == f"v{version}", f"manifest {version} must equal the last release tag {last_tag}")
 
 wf = root / ".github/workflows"
 ci = yaml.safe_load((wf / "ci.yml").read_text())
