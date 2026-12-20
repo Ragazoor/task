@@ -21,11 +21,15 @@ sealed trait Task[+E <: Throwable, +A] extends Awaitable[A] {
   def flatMap[E2 >: E <: Throwable, B](f: A => Task[E2, B])(implicit ec: ExecutionContext): Task[E2, B] =
     Task(self.toFuture.flatMap(f(_).toFuture))
 
-  def flatten[E2 >: E <: Throwable, B](implicit ev: A <:< Task[E2, B]): Task[E2, B] =
-    flatMap(ev)(parasitic)
+  def flatten[E2 >: E <: Throwable, B](implicit ev: A <:< Task[E2, B]): Task[E2, B] = {
+    implicit val ec: ExecutionContext = parasitic
+    flatMap(ev)
+  }
 
-  def zip[E2 >: E <: Throwable, B](that: Task[E2, B]): Task[E2, (A, B)] =
-    zipWith(that)(zipWithTuple2Fun)(parasitic)
+  def zip[E2 >: E <: Throwable, B](that: Task[E2, B]): Task[E2, (A, B)] = {
+    implicit val ec: ExecutionContext = parasitic
+    zipWith(that)(zipWithTuple2Fun)
+  }
 
   def zipWith[E2 >: E <: Throwable, U, R](that: Task[E2, U])(f: (A, U) => R)(implicit
     ec: ExecutionContext
@@ -39,8 +43,10 @@ sealed trait Task[+E <: Throwable, +A] extends Awaitable[A] {
       case Success(_)                => failedFailure
     }
 
-  def failed: Task[NoSuchElementException, E] =
-    transform(failedFun)(parasitic).asInstanceOf[Task[NoSuchElementException, E]]
+  def failed: Task[NoSuchElementException, E] = {
+    implicit val ec: ExecutionContext = parasitic
+    transform(failedFun).asInstanceOf[Task[NoSuchElementException, E]]
+  }
 
   def foreach[U](f: A => U)(implicit executor: ExecutionContext): Unit =
     onComplete(_ foreach f)
