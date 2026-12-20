@@ -15,14 +15,16 @@ class UserRepositoryImpl() {
     scala.concurrent.Future.successful(User(s"Stefan", id))
 }
 
-object MigrationMain extends App {
+object MigrationMain {
+  def main(args: Array[String]): Unit = {
 
-  val userRepo = new UserRepositoryImpl()
-  val userTask = userRepo.getUser(1).toTask // Convert Future to Task
+    val userRepo = new UserRepositoryImpl()
+    val userTask = userRepo.getUser(1).toTask // Convert Future to Task
 
-  userTask.foreach { user =>
-    println(s"User fetched: $user")
+    userTask.foreach { user =>
+      println(s"User fetched: $user")
+    }
+
+    Await.ready(userTask, scala.concurrent.duration.Duration.Inf)
   }
-
-  Await.ready(userTask, scala.concurrent.duration.Duration.Inf)
 }
