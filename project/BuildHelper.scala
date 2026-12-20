@@ -6,7 +6,7 @@ import sbtbuildinfo._
 object BuildHelper {
   private val Scala212 = "2.12.18"
   private val Scala213 = "2.13.18"
-  private val Scala3   = "3.3.8"
+  private val Scala3   = "3.10.0"
 
   private val stdOptions     = Seq(
     "-encoding",
@@ -14,7 +14,7 @@ object BuildHelper {
     "-feature",
     "-unchecked",
     "-deprecation",
-    "-Xfatal-warnings",
+    "-Werror",
     "-language:higherKinds",
     "-language:existentials"
   )

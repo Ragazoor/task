@@ -4,7 +4,7 @@ import org.openjdk.jmh.annotations._
 
 import scala.annotation.tailrec
 import scala.concurrent.ExecutionContext.Implicits.global
-import scala.concurrent.{ ExecutionContext, Future => StdFuture }
+import scala.concurrent.{ Future => StdFuture }
 import scala.util.{ Success, Try }
 
 @State(Scope.Benchmark)
@@ -33,52 +33,43 @@ class TaskBenchmark {
   @Benchmark def taskSequence: Boolean =
     await(Task.sequence(input.map(Task.successful)))
 
-  @tailrec private[this] final def futureFlatMapRec(i: Int, f: StdFuture[Int])(implicit
-    ec: ExecutionContext
-  ): StdFuture[Int] =
-    if (i > 0) futureFlatMapRec(i - 1, f.flatMap(StdFuture.successful)(ec))(ec)
+  @tailrec private final def futureFlatMapRec(i: Int, f: StdFuture[Int]): StdFuture[Int] =
+    if (i > 0) futureFlatMapRec(i - 1, f.flatMap(StdFuture.successful))
     else f
 
   @Benchmark final def futureFlatMap: Boolean =
     await(futureFlatMapRec(recursion, StdFuture.successful(1)))
 
-  @tailrec private[this] final def taskFlatMapRec(i: Int, f: Task[Nothing, Int])(implicit
-    ec: ExecutionContext
-  ): Task[Nothing, Int] =
-    if (i > 0) taskFlatMapRec(i - 1, f.flatMap(Task.successful)(ec))(ec)
+  @tailrec private final def taskFlatMapRec(i: Int, f: Task[Nothing, Int]): Task[Nothing, Int] =
+    if (i > 0) taskFlatMapRec(i - 1, f.flatMap(Task.successful))
     else f
 
   @Benchmark final def taskFlatMap: Boolean =
     await(taskFlatMapRec(recursion, Task.successful(1)))
 
-  @tailrec private[this] final def futureMapRec(i: Int, f: StdFuture[Int])(implicit
-    ec: ExecutionContext
-  ): StdFuture[Int] =
-    if (i > 0) futureMapRec(i - 1, f.map(identity)(ec))(ec)
+  @tailrec private final def futureMapRec(i: Int, f: StdFuture[Int]): StdFuture[Int] =
+    if (i > 0) futureMapRec(i - 1, f.map(identity))
     else f
 
   @Benchmark final def futureMap: Boolean =
     await(futureMapRec(recursion, StdFuture.successful(1)))
 
-  @tailrec private[this] final def taskMapRec(i: Int, f: Task[Nothing, Int])(implicit
-    ec: ExecutionContext
-  ): Task[Nothing, Int] =
-    if (i > 0) taskMapRec(i - 1, f.map(identity)(ec))(ec)
+  @tailrec private final def taskMapRec(i: Int, f: Task[Nothing, Int]): Task[Nothing, Int] =
+    if (i > 0) taskMapRec(i - 1, f.map(identity))
     else f
 
   @Benchmark final def taskMap: Boolean =
     await(taskMapRec(recursion, Task.successful(1)))
 
-  @tailrec private[this] final def futureRecoverWithRec(i: Int, f: StdFuture[Int])(implicit
-    ec: ExecutionContext
-  ): StdFuture[Int] =
-    if (i > 0) futureRecoverWithRec(i - 1, f.recoverWith(e => StdFuture.failed(e))(ec))(ec)
+  @tailrec private final def futureRecoverWithRec(i: Int, f: StdFuture[Int]): StdFuture[Int] =
+    if (i > 0) futureRecoverWithRec(i - 1, f.recoverWith(e => StdFuture.failed(e)))
     else f
 
-  @tailrec private[this] final def taskMapErrorRec(i: Int, f: Task[RuntimeException, Int])(implicit
-    ec: ExecutionContext
+  @tailrec private final def taskMapErrorRec(
+    i: Int,
+    f: Task[RuntimeException, Int]
   ): Task[RuntimeException, Int] =
-    if (i > 0) taskMapErrorRec(i - 1, f.mapError(identity)(ec))(ec)
+    if (i > 0) taskMapErrorRec(i - 1, f.mapError(identity))
     else f
 
   @Benchmark final def futureRecover: Boolean =
