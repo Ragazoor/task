@@ -19,6 +19,8 @@ jobs:
           fetch-depth: 0
       - name: Setup Scala and Java
         uses: coursier/setup-action@v1
+        with:
+          jvm: adoptium@1.25
       - name: Cache scala dependencies
         uses: coursier/cache-action@v6
       - name: Lint code
