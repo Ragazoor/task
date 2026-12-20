@@ -43,6 +43,7 @@ jobs:
       - name: Release artifacts
         run: sbt ci-release
         env:
+          CI_COMMIT_TAG: ${{ needs.release-please.outputs.tag_name }}
           PGP_PASSPHRASE: ${{ secrets.PGP_PASSPHRASE }}
           PGP_SECRET: ${{ secrets.PGP_SECRET }}
           SONATYPE_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
